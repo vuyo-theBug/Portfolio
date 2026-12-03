@@ -258,6 +258,16 @@ h2 {
   border-radius: 15px;
   text-align: center;
   transition: transform 0.3s ease, background 0.3s ease;
+
+  /* Align skill icons with their names */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.skill i {
+  font-size: 1.8rem;
 }
 
 .skill:hover {
@@ -367,6 +377,25 @@ h2 {
   /* Darker orange in dark mode */
 }
 
+/* Technology logos in project details */
+.technology-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  margin: 1rem 0;
+}
+
+.technology-list span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+}
+
+.technology-list i {
+  font-size: 1.5rem;
+}
+
 /* Contact */
 #contact-form {
   display: flex;
@@ -414,4 +443,17 @@ footer {
   padding: 1.5rem 0;
   margin-top: 4rem;
   transition: background 0.3s ease;
+}
+
+/* LinkedIn link */
+footer > a {
+  color: white;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: bold;
+}
+
+footer > a i {
+  font-size: 1.4rem;
 }
