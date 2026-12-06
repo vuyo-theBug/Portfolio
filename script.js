@@ -1,4 +1,6 @@
 
+// DYNAMIC JOB TITLE ANIMATION
+
 const titles = [
     "Software Developer",
     "Software Engineer",
@@ -50,20 +52,26 @@ const savedTheme = localStorage.getItem("theme");
 
 if (savedTheme) {
     body.setAttribute("data-theme", savedTheme);
+
     themeToggle.textContent =
         savedTheme === "dark" ? "☀️ Light Mode" : "🌙 Dark Mode";
 }
 
 // Toggle theme
 themeToggle.addEventListener("click", () => {
+
     if (body.getAttribute("data-theme") === "dark") {
+
         body.setAttribute("data-theme", "light");
         themeToggle.textContent = "🌙 Dark Mode";
         localStorage.setItem("theme", "light");
+
     } else {
+
         body.setAttribute("data-theme", "dark");
         themeToggle.textContent = "☀️ Light Mode";
         localStorage.setItem("theme", "dark");
+
     }
 });
 
@@ -84,16 +92,21 @@ const contactForm = document.getElementById("contact-form");
 
 // Create a message area
 const formStatus = document.createElement("p");
+
 formStatus.id = "form-status";
 formStatus.setAttribute("role", "status");
+
 contactForm.insertAdjacentElement("afterend", formStatus);
 
 // Handle form submission
 contactForm.addEventListener("submit", function (event) {
+
     event.preventDefault();
 
     const name = contactForm.querySelector('input[type="text"]').value.trim();
+
     const email = contactForm.querySelector('input[type="email"]').value.trim();
+
     const message = contactForm.querySelector("textarea").value.trim();
 
     if (!name || !email || !message) {
@@ -105,6 +118,7 @@ contactForm.addEventListener("submit", function (event) {
 
     submitButton.disabled = true;
     submitButton.textContent = "Sending...";
+
     formStatus.textContent = "";
 
     // Email template parameters
@@ -122,19 +136,192 @@ contactForm.addEventListener("submit", function (event) {
         templateParams
     )
     .then(() => {
+
         formStatus.textContent =
             "Thank you! Your message has been sent successfully.";
 
         contactForm.reset();
+
     })
     .catch((error) => {
+
         console.error("Email sending error:", error);
 
         formStatus.textContent =
             "Sorry, your message could not be sent. Please try again.";
+
     })
     .finally(() => {
+
         submitButton.disabled = false;
         submitButton.textContent = "Send Message";
+
     });
+
 });
+
+
+// ABOUT ME IMAGE - SCROLL-CONTROLLED HORIZONTAL ROTATION
+
+const aboutSection = document.getElementById("about");
+const aboutImage = document.querySelector(".about-me img");
+
+if (aboutSection && aboutImage) {
+
+    let currentRotation = 0;
+    let previousScrollPosition = window.scrollY;
+    let aboutIsVisible = false;
+
+    // Always apply the exact current rotation
+    function updateImageRotation() {
+        aboutImage.style.transform =
+            `perspective(900px) rotateY(${currentRotation}deg)`;
+    }
+
+    // Set the image back to its normal position
+    function resetImageRotation() {
+        currentRotation = 0;
+        updateImageRotation();
+    }
+
+    // Detect when the About Me section enters or leaves the screen
+    const aboutVisibilityObserver = new IntersectionObserver(
+        function (entries) {
+
+            entries.forEach(function (entry) {
+
+                if (entry.isIntersecting && !aboutIsVisible) {
+
+                    // Entering About Me: start at exactly 0 degrees
+                    currentRotation = 0;
+                    previousScrollPosition = window.scrollY;
+                    aboutIsVisible = true;
+
+                    updateImageRotation();
+
+                } else if (!entry.isIntersecting && aboutIsVisible) {
+
+                    // Leaving About Me: reset the image to 0 degrees
+                    aboutIsVisible = false;
+                    previousScrollPosition = window.scrollY;
+
+                    resetImageRotation();
+
+                }
+
+            });
+
+        },
+        {
+            threshold: 0.01
+        }
+    );
+
+    aboutVisibilityObserver.observe(aboutSection);
+
+    // Rotate only while the About Me section is visible
+    window.addEventListener("scroll", function () {
+
+        const currentScrollPosition = window.scrollY;
+
+        const scrollDifference =
+            currentScrollPosition - previousScrollPosition;
+
+        previousScrollPosition = currentScrollPosition;
+
+        // Do not rotate outside the About Me section
+        if (!aboutIsVisible) {
+            return;
+        }
+
+        // Slowly rotate according to the scroll direction
+        currentRotation += scrollDifference * 0.06;
+
+        // Never allow the image to rotate beyond -88 or +88 degrees
+        currentRotation = Math.max(
+            -88,
+            Math.min(88, currentRotation)
+        );
+
+        updateImageRotation();
+
+    }, { passive: true });
+
+    // Make sure the image starts upright when the page loads
+    resetImageRotation();
+
+}
+
+
+// ABOUT ME TEXT - SLOWER TYPING EFFECT
+
+const aboutTypingText =
+    document.getElementById("about-typing-text");
+
+if (aboutTypingText) {
+
+    // Get the original paragraph text
+    const originalText = aboutTypingText.textContent.trim();
+
+    // Clear the paragraph
+    aboutTypingText.textContent = "";
+
+    // Store individual letters
+    const letters = [];
+
+    // Create a span for every character
+    Array.from(originalText).forEach(function (character) {
+
+        const letter = document.createElement("span");
+
+        letter.textContent = character;
+
+        aboutTypingText.appendChild(letter);
+
+        letters.push(letter);
+
+    });
+
+    let letterIndex = 0;
+    let typingStarted = false;
+
+    // Type the paragraph one letter at a time
+    function typeAboutText() {
+
+        if (letterIndex < letters.length) {
+
+            letters[letterIndex].classList.add("typed");
+
+            letterIndex++;
+
+            // Slower typing speed: 65 milliseconds per character
+            setTimeout(typeAboutText, 65);
+
+        }
+
+    }
+
+    // Start typing when the About section enters the screen
+    const aboutObserver = new IntersectionObserver(function (entries) {
+
+        entries.forEach(function (entry) {
+
+            if (entry.isIntersecting && !typingStarted) {
+
+                typingStarted = true;
+
+                typeAboutText();
+
+                aboutObserver.disconnect();
+
+            }
+
+        });
+
+    }, {
+        threshold: 0.3
+    });
+
+    aboutObserver.observe(aboutTypingText);
+
+}
