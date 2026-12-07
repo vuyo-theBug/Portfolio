@@ -31,6 +31,41 @@ body {
   color: var(--text-color);
   overflow-x: hidden;
   transition: background 0.3s ease, color 0.3s ease;
+
+  --glow-x: 50%;
+  --glow-y: 50%;
+  --glow-opacity: 0;
+}
+
+/* COLOURFUL CURSOR GLOW */
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  pointer-events: none;
+
+  background:
+    radial-gradient(
+      circle 240px at var(--glow-x) var(--glow-y),
+      rgba(0, 123, 255, 0.28),
+      transparent 75%
+    ),
+    radial-gradient(
+      circle 180px at var(--glow-x) var(--glow-y),
+      rgba(155, 80, 255, 0.22),
+      transparent 75%
+    ),
+    radial-gradient(
+      circle 120px at var(--glow-x) var(--glow-y),
+      rgba(0, 220, 200, 0.13),
+      transparent 75%
+    );
+
+  opacity: var(--glow-opacity);
+  transition: opacity 1.2s ease;
+  mix-blend-mode: screen;
 }
 
 a {
@@ -246,25 +281,19 @@ h2 {
   box-shadow: none !important;
   display: block;
 
-  /* Always start at exactly 0 degrees */
   transform: perspective(900px) rotateY(0deg);
   transform-origin: center center;
   backface-visibility: hidden;
 
-  /* Rotation is controlled only by JavaScript scrolling */
   transition: none !important;
   animation: none !important;
   will-change: transform;
 }
 
-/* About text container */
-
 .about-text {
   flex: 1;
   min-width: 0;
 }
-
-/* Grey tagline */
 
 .about-tagline {
   color: #777;
@@ -274,8 +303,6 @@ h2 {
   margin-bottom: 1rem;
 }
 
-/* Typing paragraph */
-
 #about-typing-text {
   color: #999;
   font-size: 1rem;
@@ -283,26 +310,18 @@ h2 {
   white-space: normal;
 }
 
-/* Letters before typing */
-
 #about-typing-text span {
   color: #999;
 }
-
-/* Letters after typing */
 
 #about-typing-text span.typed {
   color: #111;
 }
 
-/* Other About paragraph */
-
 .about-text p:not(#about-typing-text) {
   margin-top: 1.2rem;
   line-height: 1.8;
 }
-
-/* Dark mode About colours */
 
 [data-theme="dark"] .about-tagline {
   color: #aaa;
@@ -628,6 +647,15 @@ footer a i {
 }
 
 
+/* DISABLE CURSOR GLOW ON TOUCH DEVICES */
+
+@media (hover: none), (pointer: coarse) {
+  body::before {
+      display: none;
+  }
+}
+
+
 /* REDUCED MOTION ACCESSIBILITY */
 
 @media (prefers-reduced-motion: reduce) {
@@ -644,3 +672,4 @@ footer a i {
       scroll-behavior: auto !important;
   }
 }
+

@@ -1,4 +1,5 @@
 
+
 // DYNAMIC JOB TITLE ANIMATION
 
 const titles = [
@@ -15,31 +16,32 @@ const speed = 150;
 const element = document.getElementById("dynamic-title");
 
 // Display the first title immediately
-element.textContent = titles[0];
+if (element) {
+    element.textContent = titles[0];
 
-function type() {
-    if (charIndex < titles[index].length) {
-        element.textContent += titles[index].charAt(charIndex);
-        charIndex++;
-        setTimeout(type, speed);
-    } else {
-        setTimeout(erase, 2000);
+    function type() {
+        if (charIndex < titles[index].length) {
+            element.textContent += titles[index].charAt(charIndex);
+            charIndex++;
+            setTimeout(type, speed);
+        } else {
+            setTimeout(erase, 2000);
+        }
     }
-}
 
-function erase() {
-    if (charIndex > 0) {
-        element.textContent = titles[index].substring(0, charIndex - 1);
-        charIndex--;
-        setTimeout(erase, speed / 2);
-    } else {
-        index = (index + 1) % titles.length;
-        setTimeout(type, 500);
+    function erase() {
+        if (charIndex > 0) {
+            element.textContent = titles[index].substring(0, charIndex - 1);
+            charIndex--;
+            setTimeout(erase, speed / 2);
+        } else {
+            index = (index + 1) % titles.length;
+            setTimeout(type, 500);
+        }
     }
-}
 
-// Start typing animation
-setTimeout(erase, 2000);
+    setTimeout(erase, 2000);
+}
 
 
 // DARK MODE FUNCTIONALITY
@@ -53,27 +55,34 @@ const savedTheme = localStorage.getItem("theme");
 if (savedTheme) {
     body.setAttribute("data-theme", savedTheme);
 
-    themeToggle.textContent =
-        savedTheme === "dark" ? "☀️ Light Mode" : "🌙 Dark Mode";
+    if (themeToggle) {
+        themeToggle.textContent =
+            savedTheme === "dark" ? "☀️ Light Mode" : "🌙 Dark Mode";
+    }
 }
 
 // Toggle theme
-themeToggle.addEventListener("click", () => {
+if (themeToggle) {
 
-    if (body.getAttribute("data-theme") === "dark") {
+    themeToggle.addEventListener("click", () => {
 
-        body.setAttribute("data-theme", "light");
-        themeToggle.textContent = "🌙 Dark Mode";
-        localStorage.setItem("theme", "light");
+        if (body.getAttribute("data-theme") === "dark") {
 
-    } else {
+            body.setAttribute("data-theme", "light");
+            themeToggle.textContent = "🌙 Dark Mode";
+            localStorage.setItem("theme", "light");
 
-        body.setAttribute("data-theme", "dark");
-        themeToggle.textContent = "☀️ Light Mode";
-        localStorage.setItem("theme", "dark");
+        } else {
 
-    }
-});
+            body.setAttribute("data-theme", "dark");
+            themeToggle.textContent = "☀️ Light Mode";
+            localStorage.setItem("theme", "dark");
+
+        }
+
+    });
+
+}
 
 
 // CONTACT FORM - EMAILJS
@@ -90,75 +99,79 @@ emailjs.init({
 // Contact form
 const contactForm = document.getElementById("contact-form");
 
-// Create a message area
-const formStatus = document.createElement("p");
+if (contactForm) {
 
-formStatus.id = "form-status";
-formStatus.setAttribute("role", "status");
+    // Create a message area
+    const formStatus = document.createElement("p");
 
-contactForm.insertAdjacentElement("afterend", formStatus);
+    formStatus.id = "form-status";
+    formStatus.setAttribute("role", "status");
 
-// Handle form submission
-contactForm.addEventListener("submit", function (event) {
+    contactForm.insertAdjacentElement("afterend", formStatus);
 
-    event.preventDefault();
+    // Handle form submission
+    contactForm.addEventListener("submit", function (event) {
 
-    const name = contactForm.querySelector('input[type="text"]').value.trim();
+        event.preventDefault();
 
-    const email = contactForm.querySelector('input[type="email"]').value.trim();
+        const name = contactForm.querySelector('input[type="text"]').value.trim();
 
-    const message = contactForm.querySelector("textarea").value.trim();
+        const email = contactForm.querySelector('input[type="email"]').value.trim();
 
-    if (!name || !email || !message) {
-        formStatus.textContent = "Please complete all fields.";
-        return;
-    }
+        const message = contactForm.querySelector("textarea").value.trim();
 
-    const submitButton = contactForm.querySelector('button[type="submit"]');
+        if (!name || !email || !message) {
+            formStatus.textContent = "Please complete all fields.";
+            return;
+        }
 
-    submitButton.disabled = true;
-    submitButton.textContent = "Sending...";
+        const submitButton = contactForm.querySelector('button[type="submit"]');
 
-    formStatus.textContent = "";
+        submitButton.disabled = true;
+        submitButton.textContent = "Sending...";
 
-    // Email template parameters
-    const templateParams = {
-        from_name: name,
-        reply_to: email,
-        message: message,
-        to_email: "vuyorh10@gmail.com"
-    };
+        formStatus.textContent = "";
 
-    // Send email
-    emailjs.send(
-        EMAILJS_SERVICE_ID,
-        EMAILJS_TEMPLATE_ID,
-        templateParams
-    )
-    .then(() => {
+        // Email template parameters
+        const templateParams = {
+            from_name: name,
+            reply_to: email,
+            message: message,
+            to_email: "vuyorh10@gmail.com"
+        };
 
-        formStatus.textContent =
-            "Thank you! Your message has been sent successfully.";
+        // Send email
+        emailjs.send(
+            EMAILJS_SERVICE_ID,
+            EMAILJS_TEMPLATE_ID,
+            templateParams
+        )
+        .then(() => {
 
-        contactForm.reset();
+            formStatus.textContent =
+                "Thank you! Your message has been sent successfully.";
 
-    })
-    .catch((error) => {
+            contactForm.reset();
 
-        console.error("Email sending error:", error);
+        })
+        .catch((error) => {
 
-        formStatus.textContent =
-            "Sorry, your message could not be sent. Please try again.";
+            console.error("Email sending error:", error);
 
-    })
-    .finally(() => {
+            formStatus.textContent =
+                "Sorry, your message could not be sent. Please try again.";
 
-        submitButton.disabled = false;
-        submitButton.textContent = "Send Message";
+        })
+        .finally(() => {
+
+            submitButton.disabled = false;
+            submitButton.textContent = "Send Message";
+
+        });
 
     });
 
-});
+}
 
 
 // ABOUT ME IMAGE - SCROLL-CONTROLLED HORIZONTAL ROTATION
@@ -172,19 +185,16 @@ if (aboutSection && aboutImage) {
     let previousScrollPosition = window.scrollY;
     let aboutIsVisible = false;
 
-    // Always apply the exact current rotation
     function updateImageRotation() {
         aboutImage.style.transform =
             `perspective(900px) rotateY(${currentRotation}deg)`;
     }
 
-    // Set the image back to its normal position
     function resetImageRotation() {
         currentRotation = 0;
         updateImageRotation();
     }
 
-    // Detect when the About Me section enters or leaves the screen
     const aboutVisibilityObserver = new IntersectionObserver(
         function (entries) {
 
@@ -192,7 +202,6 @@ if (aboutSection && aboutImage) {
 
                 if (entry.isIntersecting && !aboutIsVisible) {
 
-                    // Entering About Me: start at exactly 0 degrees
                     currentRotation = 0;
                     previousScrollPosition = window.scrollY;
                     aboutIsVisible = true;
@@ -201,7 +210,6 @@ if (aboutSection && aboutImage) {
 
                 } else if (!entry.isIntersecting && aboutIsVisible) {
 
-                    // Leaving About Me: reset the image to 0 degrees
                     aboutIsVisible = false;
                     previousScrollPosition = window.scrollY;
 
@@ -219,7 +227,6 @@ if (aboutSection && aboutImage) {
 
     aboutVisibilityObserver.observe(aboutSection);
 
-    // Rotate only while the About Me section is visible
     window.addEventListener("scroll", function () {
 
         const currentScrollPosition = window.scrollY;
@@ -229,15 +236,12 @@ if (aboutSection && aboutImage) {
 
         previousScrollPosition = currentScrollPosition;
 
-        // Do not rotate outside the About Me section
         if (!aboutIsVisible) {
             return;
         }
 
-        // Slowly rotate according to the scroll direction
         currentRotation += scrollDifference * 0.06;
 
-        // Never allow the image to rotate beyond -88 or +88 degrees
         currentRotation = Math.max(
             -88,
             Math.min(88, currentRotation)
@@ -247,7 +251,6 @@ if (aboutSection && aboutImage) {
 
     }, { passive: true });
 
-    // Make sure the image starts upright when the page loads
     resetImageRotation();
 
 }
@@ -260,16 +263,12 @@ const aboutTypingText =
 
 if (aboutTypingText) {
 
-    // Get the original paragraph text
     const originalText = aboutTypingText.textContent.trim();
 
-    // Clear the paragraph
     aboutTypingText.textContent = "";
 
-    // Store individual letters
     const letters = [];
 
-    // Create a span for every character
     Array.from(originalText).forEach(function (character) {
 
         const letter = document.createElement("span");
@@ -285,7 +284,6 @@ if (aboutTypingText) {
     let letterIndex = 0;
     let typingStarted = false;
 
-    // Type the paragraph one letter at a time
     function typeAboutText() {
 
         if (letterIndex < letters.length) {
@@ -294,14 +292,13 @@ if (aboutTypingText) {
 
             letterIndex++;
 
-            // Slower typing speed: 65 milliseconds per character
+            // Slower typing speed
             setTimeout(typeAboutText, 65);
 
         }
 
     }
 
-    // Start typing when the About section enters the screen
     const aboutObserver = new IntersectionObserver(function (entries) {
 
         entries.forEach(function (entry) {
@@ -323,5 +320,84 @@ if (aboutTypingText) {
     });
 
     aboutObserver.observe(aboutTypingText);
+
+}
+
+
+// COLOURFUL CURSOR GLOW
+
+const cursorGlowEnabled = window.matchMedia(
+    "(hover: hover) and (pointer: fine)"
+).matches;
+
+if (cursorGlowEnabled) {
+
+    let mouseX = 0;
+    let mouseY = 0;
+
+    let glowVisible = false;
+
+    // Elements where the glow should disappear
+    const cardSelector = [
+        ".project-card",
+        ".skill",
+        ".theme-toggle",
+        "button",
+        "input",
+        "textarea",
+        "a"
+    ].join(",");
+
+    // Update the glow position
+    function moveCursorGlow(event) {
+
+        mouseX = event.clientX;
+        mouseY = event.clientY;
+
+        body.style.setProperty("--glow-x", `${mouseX}px`);
+        body.style.setProperty("--glow-y", `${mouseY}px`);
+
+        // Check whether the cursor is over a card or interactive element
+        const elementUnderMouse = document.elementFromPoint(
+            mouseX,
+            mouseY
+        );
+
+        const isOverCard = elementUnderMouse &&
+            elementUnderMouse.closest(cardSelector);
+
+        if (isOverCard) {
+
+            // Slowly fade out when entering a card
+            body.style.setProperty("--glow-opacity", "0");
+            glowVisible = false;
+
+        } else {
+
+            // Slowly reveal the glow on the exposed background
+            body.style.setProperty("--glow-opacity", "1");
+            glowVisible = true;
+
+        }
+
+    }
+
+    // Follow the mouse
+    document.addEventListener("mousemove", moveCursorGlow);
+
+    // Fade out when the mouse leaves the browser window
+    document.addEventListener("mouseleave", function () {
+
+        body.style.setProperty("--glow-opacity", "0");
+        glowVisible = false;
+
+    });
+
+    // Restore the glow when the mouse returns
+    document.addEventListener("mouseenter", function (event) {
+
+        moveCursorGlow(event);
+
+    });
 
 }
