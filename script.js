@@ -1,4 +1,3 @@
-
 // DYNAMIC JOB TITLE ANIMATION
 
 const titles = [
@@ -173,14 +172,60 @@ if (contactForm) {
 }
 
 
-// ABOUT ME IMAGE
-// Keep the image straight at 0 degrees.
-// No scroll rotation is applied.
+// ABOUT ME IMAGE - SUBTLE SCROLL-BASED TILT
+// The image is at 0 degrees when the About section is not being viewed.
 
+const aboutSection = document.getElementById("about");
 const aboutImage = document.querySelector(".about-me img");
 
-if (aboutImage) {
-    aboutImage.style.transform = "none";
+const prefersReducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)"
+).matches;
+
+function updateAboutImageTilt() {
+
+    if (!aboutSection || !aboutImage) return;
+
+    if (prefersReducedMotion) {
+        aboutImage.style.transform = "perspective(900px) rotateY(0deg)";
+        return;
+    }
+
+    const rect = aboutSection.getBoundingClientRect();
+    const viewportHeight = window.innerHeight;
+
+    const isVisible = rect.bottom > 0 && rect.top < viewportHeight;
+
+    if (!isVisible) {
+        aboutImage.style.transform = "perspective(900px) rotateY(0deg)";
+        return;
+    }
+
+    const progress = Math.max(
+        0,
+        Math.min(
+            1,
+            (viewportHeight - rect.top) / (viewportHeight + rect.height)
+        )
+    );
+
+    const rotation = -8 + (progress * 16);
+
+    aboutImage.style.transform =
+        `perspective(900px) rotateY(${rotation}deg)`;
+}
+
+if (aboutImage && aboutSection) {
+
+    window.addEventListener(
+        "scroll",
+        updateAboutImageTilt,
+        { passive: true }
+    );
+
+    window.addEventListener("resize", updateAboutImageTilt);
+
+    updateAboutImageTilt();
 }
 
 
@@ -252,274 +297,353 @@ if (aboutTypingText) {
 }
 
 
-// MULTICOLOUR ANIMATED BACKGROUND
-// Colours follow the mouse, move around it and fade away
-// when the mouse stops moving.
+// LOCAL FLOWING LIQUID-SMOKE EFFECT - SKILLS AND PROJECTS ONLY
+// Smoke is drawn behind the cards. The cards remain solid and opaque.
+// It follows mouse movement, then slowly drifts and fades when movement stops.
 
-const cursorGlowEnabled = window.matchMedia(
+const smokeCanvases = [];
+
+const smokeAreas = [
+    document.querySelector(".skills-grid"),
+    document.querySelector(".projects-animation-area")
+].filter(Boolean);
+
+const canUseMouse = window.matchMedia(
     "(hover: hover) and (pointer: fine)"
 ).matches;
 
-const reducedMotion = window.matchMedia(
-    "(prefers-reduced-motion: reduce)"
-).matches;
+if (canUseMouse && !prefersReducedMotion) {
 
-if (cursorGlowEnabled && !reducedMotion) {
+    smokeAreas.forEach(function (area) {
 
-    // Create the canvas
-    const colourCanvas = document.createElement("canvas");
+        const canvas = document.createElement("canvas");
 
-    colourCanvas.id = "ambient-colour-canvas";
+        canvas.className = "liquid-smoke-canvas";
+        canvas.setAttribute("aria-hidden", "true");
 
-    // Insert it behind the website content
-    body.insertBefore(colourCanvas, body.firstChild);
+        area.appendChild(canvas);
 
-    const ctx = colourCanvas.getContext("2d");
+        const context = canvas.getContext("2d");
+        const particles = [];
 
-    let canvasWidth = window.innerWidth;
-    let canvasHeight = window.innerHeight;
-
-    let mouseX = canvasWidth / 2;
-    let mouseY = canvasHeight / 2;
-
-    let targetMouseX = mouseX;
-    let targetMouseY = mouseY;
-
-    let activity = 0;
-    let lastMovementTime = 0;
-    let lastFrameTime = 0;
-    let animationFrame = null;
-
-    // Six bright colours
-    const colourBlobs = [
-        {
-            colour: "255, 0, 128",
-            angle: 0,
-            distance: 100,
-            radius: 260
-        },
-        {
-            colour: "0, 190, 255",
-            angle: 1.05,
-            distance: 120,
-            radius: 280
-        },
-        {
-            colour: "150, 0, 255",
-            angle: 2.1,
-            distance: 90,
-            radius: 250
-        },
-        {
-            colour: "255, 125, 0",
-            angle: 3.15,
-            distance: 115,
-            radius: 250
-        },
-        {
-            colour: "0, 255, 170",
-            angle: 4.2,
-            distance: 100,
-            radius: 260
-        },
-        {
-            colour: "255, 220, 0",
-            angle: 5.25,
-            distance: 130,
-            radius: 230
-        }
-    ];
-
-    // Set canvas size
-    function resizeColourCanvas() {
-
-        const pixelRatio = Math.min(
-            window.devicePixelRatio || 1,
-            2
-        );
-
-        canvasWidth = window.innerWidth;
-        canvasHeight = window.innerHeight;
-
-        colourCanvas.width = canvasWidth * pixelRatio;
-        colourCanvas.height = canvasHeight * pixelRatio;
-
-        colourCanvas.style.width = canvasWidth + "px";
-        colourCanvas.style.height = canvasHeight + "px";
-
-        ctx.setTransform(
-            pixelRatio,
-            0,
-            0,
-            pixelRatio,
-            0,
-            0
-        );
-
-    }
-
-    resizeColourCanvas();
-
-    window.addEventListener("resize", resizeColourCanvas);
+        let width = 0;
+        let height = 0;
+        let pixelRatio = 1;
+        let animationFrame = null;
+        let lastPointer = null;
+        let hue = 285;
+        let lastTime = 0;
 
 
-    // Start the animation when the mouse moves
-    function startColourAnimation() {
+        // Resize the canvas to fit its area
+        function resizeCanvas() {
 
-        if (!animationFrame) {
-            lastFrameTime = 0;
-            animationFrame = requestAnimationFrame(animateColours);
-        }
+            const bounds = area.getBoundingClientRect();
 
-    }
+            pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
 
+            width = Math.max(1, bounds.width);
+            height = Math.max(1, bounds.height);
 
-    // Track mouse movement
-    document.addEventListener("pointermove", function (event) {
+            canvas.width = Math.round(width * pixelRatio);
+            canvas.height = Math.round(height * pixelRatio);
 
-        if (event.pointerType !== "mouse") {
-            return;
-        }
+            canvas.style.width = width + "px";
+            canvas.style.height = height + "px";
 
-        targetMouseX = event.clientX;
-        targetMouseY = event.clientY;
-
-        // Bring the colours back when the mouse moves
-        activity = 1;
-
-        lastMovementTime = performance.now();
-
-        startColourAnimation();
-
-    });
-
-
-    // Draw the moving colours
-    function animateColours(timestamp) {
-
-        if (!lastFrameTime) {
-            lastFrameTime = timestamp;
-        }
-
-        const deltaTime = Math.min(
-            timestamp - lastFrameTime,
-            50
-        );
-
-        lastFrameTime = timestamp;
-
-        // Slowly reduce activity when the mouse stops
-        if (timestamp - lastMovementTime > 50) {
-
-            activity *= Math.pow(
-                0.988,
-                deltaTime / 16.67
-            );
-
-        }
-
-        // Smoothly follow the mouse position
-        const followSpeed = 0.12 * activity;
-
-        mouseX += (targetMouseX - mouseX) * followSpeed;
-        mouseY += (targetMouseY - mouseY) * followSpeed;
-
-        // Clear the previous frame
-        ctx.clearRect(
-            0,
-            0,
-            canvasWidth,
-            canvasHeight
-        );
-
-        // Stop drawing when the colours have disappeared
-        if (activity < 0.004) {
-
-            activity = 0;
-
-            ctx.clearRect(
+            context.setTransform(
+                pixelRatio,
                 0,
                 0,
-                canvasWidth,
-                canvasHeight
+                pixelRatio,
+                0,
+                0
+            );
+        }
+
+        resizeCanvas();
+
+        window.addEventListener("resize", resizeCanvas);
+
+
+        // Create new smoke particles
+        function addSmoke(x, y, directionX, directionY) {
+
+            const speed = Math.hypot(directionX, directionY);
+            const direction = Math.atan2(directionY, directionX);
+
+            const count = Math.min(
+                8,
+                3 + Math.floor(speed / 5)
             );
 
-            animationFrame = null;
+            for (let i = 0; i < count; i++) {
 
-            return;
+                const spread = (Math.random() - 0.5) * 1.9;
+                const angle = direction + spread + Math.PI;
+                const force = 0.35 + Math.random() * 1.15;
+                const life = 1.8 + Math.random() * 1.5;
+
+                particles.push({
+
+                    x: x + (Math.random() - 0.5) * 18,
+                    y: y + (Math.random() - 0.5) * 18,
+
+                    vx:
+                        Math.cos(angle) * force +
+                        (Math.random() - 0.5) * 0.8,
+
+                    vy:
+                        Math.sin(angle) * force -
+                        0.25 +
+                        (Math.random() - 0.5) * 0.8,
+
+                    age: 0,
+                    life: life,
+
+                    size: 18 + Math.random() * 30,
+
+                    stretch: 1.2 + Math.random() * 1.8,
+
+                    angle: Math.random() * Math.PI * 2,
+
+                    spin: (Math.random() - 0.5) * 0.018,
+
+                    wave: Math.random() * Math.PI * 2,
+
+                    hue: hue
+
+                });
+
+                hue = (hue + 17 + Math.random() * 13) % 360;
+
+            }
+
+            // Prevent the particle list from growing without limit
+            if (particles.length > 180) {
+
+                particles.splice(
+                    0,
+                    particles.length - 180
+                );
+
+            }
 
         }
 
-        // The colours move more slowly as activity fades
-        const movementSpeed = activity;
 
-        colourBlobs.forEach(function (blob, i) {
+        // Draw a soft, colourful smoke particle
+        function drawSmoke(particle, delta) {
 
-            const orbitAngle =
-                blob.angle +
-                timestamp * 0.00035 * movementSpeed;
+            const progress = particle.age / particle.life;
 
-            const wobble =
-                Math.sin(
-                    timestamp * 0.0007 * movementSpeed + i
-                ) * 35;
+            const fadeIn = Math.min(1, progress * 5);
+            const fadeOut = Math.pow(1 - progress, 1.35);
 
-            const x =
-                mouseX +
-                Math.cos(orbitAngle) * (blob.distance + wobble);
+            const alpha = fadeIn * fadeOut * 0.34;
 
-            const y =
-                mouseY +
-                Math.sin(orbitAngle) * (blob.distance + wobble);
+            const size = particle.size * (0.65 + progress * 1.15);
 
-            const gradient = ctx.createRadialGradient(
-                x,
-                y,
-                0,
-                x,
-                y,
-                blob.radius
-            );
+            particle.wave += delta * 0.0012;
+            particle.angle += particle.spin * delta;
 
-            gradient.addColorStop(
-                0,
-                `rgba(${blob.colour}, ${0.55 * activity})`
-            );
+            const driftX = Math.sin(particle.wave) * size * 0.18;
+            const driftY = Math.cos(particle.wave * 0.8) * size * 0.12;
 
-            gradient.addColorStop(
-                0.35,
-                `rgba(${blob.colour}, ${0.28 * activity})`
-            );
+            const x = particle.x + driftX;
+            const y = particle.y + driftY;
 
-            gradient.addColorStop(
-                0.7,
-                `rgba(${blob.colour}, ${0.09 * activity})`
-            );
+            context.save();
 
-            gradient.addColorStop(
-                1,
-                `rgba(${blob.colour}, 0)`
-            );
+            context.translate(x, y);
+            context.rotate(particle.angle);
 
-            ctx.fillStyle = gradient;
+            context.globalAlpha = alpha;
+            context.filter = "blur(10px)";
 
-            ctx.beginPath();
+            // Several overlapping soft plumes create a wispy smoke edge
+            for (let layer = 0; layer < 3; layer++) {
 
-            ctx.arc(
-                x,
-                y,
-                blob.radius,
-                0,
-                Math.PI * 2
-            );
+                const offset = (layer - 1) * size * 0.22;
 
-            ctx.fill();
+                const radiusX =
+                    size * particle.stretch * (0.72 + layer * 0.12);
+
+                const radiusY =
+                    size * (0.58 + layer * 0.12);
+
+                const gradient = context.createRadialGradient(
+                    offset,
+                    -offset * 0.25,
+                    1,
+                    offset,
+                    -offset * 0.25,
+                    radiusX
+                );
+
+                gradient.addColorStop(
+                    0,
+                    `hsla(${particle.hue + layer * 9}, 96%, 66%, 0.72)`
+                );
+
+                gradient.addColorStop(
+                    0.34,
+                    `hsla(${particle.hue + 22 + layer * 7}, 95%, 62%, 0.34)`
+                );
+
+                gradient.addColorStop(
+                    0.72,
+                    `hsla(${particle.hue + 48}, 90%, 60%, 0.10)`
+                );
+
+                gradient.addColorStop(
+                    1,
+                    `hsla(${particle.hue + 48}, 90%, 60%, 0)`
+                );
+
+                context.fillStyle = gradient;
+
+                context.beginPath();
+
+                context.ellipse(
+                    offset,
+                    -offset * 0.25,
+                    radiusX,
+                    radiusY,
+                    0,
+                    0,
+                    Math.PI * 2
+                );
+
+                context.fill();
+
+            }
+
+            context.restore();
+
+        }
+
+
+        // Animate the smoke particles
+        function animate(timestamp) {
+
+            if (!lastTime) lastTime = timestamp;
+
+            const delta = Math.min(timestamp - lastTime, 40);
+
+            lastTime = timestamp;
+
+            context.clearRect(0, 0, width, height);
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+
+                const particle = particles[i];
+
+                particle.age += delta / 1000;
+
+                if (particle.age >= particle.life) {
+
+                    particles.splice(i, 1);
+
+                    continue;
+
+                }
+
+                const progress = particle.age / particle.life;
+
+                const curl =
+                    Math.sin(particle.wave + progress * 4) * 0.018;
+
+                particle.vx += -particle.vy * curl;
+                particle.vy += particle.vx * curl;
+
+                particle.x += particle.vx * delta * 0.055;
+                particle.y += particle.vy * delta * 0.055;
+
+                particle.vx *= 0.997;
+                particle.vy *= 0.997;
+
+                drawSmoke(particle, delta);
+
+            }
+
+            if (particles.length > 0) {
+
+                animationFrame = requestAnimationFrame(animate);
+
+            } else {
+
+                context.clearRect(0, 0, width, height);
+
+                animationFrame = null;
+                lastTime = 0;
+
+            }
+
+        }
+
+
+        // Start the animation when particles are available
+        function startAnimation() {
+
+            if (!animationFrame && particles.length > 0) {
+
+                lastTime = 0;
+
+                animationFrame = requestAnimationFrame(animate);
+
+            }
+
+        }
+
+
+        // Create smoke when the mouse moves over the area
+        area.addEventListener("pointermove", function (event) {
+
+            if (event.pointerType && event.pointerType !== "mouse") {
+                return;
+            }
+
+            const bounds = area.getBoundingClientRect();
+
+            const x = event.clientX - bounds.left;
+            const y = event.clientY - bounds.top;
+
+            if (lastPointer) {
+
+                const dx = x - lastPointer.x;
+                const dy = y - lastPointer.y;
+
+                const distance = Math.hypot(dx, dy);
+
+                if (distance > 2) {
+
+                    addSmoke(x, y, dx, dy);
+
+                    startAnimation();
+
+                }
+
+            }
+
+            lastPointer = {
+                x: x,
+                y: y
+            };
 
         });
 
-        // Continue until the colours have faded away
-        animationFrame = requestAnimationFrame(animateColours);
 
-    }
+        // Stop tracking when the mouse leaves the area
+        area.addEventListener("pointerleave", function () {
+
+            lastPointer = null;
+
+        });
+
+
+        smokeCanvases.push(canvas);
+
+    });
 
 }

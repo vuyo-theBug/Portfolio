@@ -1,4 +1,3 @@
-
 /* GENERAL STYLES */
 
 :root {
@@ -37,19 +36,6 @@ body {
   position: relative;
   isolation: isolate;
   transition: color 0.3s ease;
-}
-
-/* ANIMATED COLOUR CANVAS */
-
-#ambient-colour-canvas {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: -1;
-  pointer-events: none;
-  display: block;
 }
 
 a {
@@ -253,7 +239,7 @@ h2 {
   display: flex;
   align-items: center;
   gap: 2rem;
-  perspective: none;
+  perspective: 900px;
 }
 
 .about-me img {
@@ -267,11 +253,11 @@ h2 {
   box-shadow: none !important;
   display: block;
 
-  transform: none !important;
+  transform: perspective(900px) rotateY(0deg);
   transform-origin: center center;
   backface-visibility: hidden;
 
-  transition: none !important;
+  transition: transform 0.12s linear;
   animation: none !important;
 }
 
@@ -334,9 +320,13 @@ h2 {
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: 1.5rem;
   overflow: hidden;
+  position: relative;
+  isolation: isolate;
 }
 
 .skill {
+  position: relative;
+  z-index: 1;
   background: var(--bg-color);
   padding: 1.5rem;
   border-radius: 15px;
@@ -420,7 +410,15 @@ h2 {
   background: transparent;
 }
 
+.projects-animation-area {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
 .project-card {
+  position: relative;
+  z-index: 1;
   background: var(--bg-color);
   padding: 1.5rem;
   border-radius: 15px;
@@ -489,6 +487,20 @@ h2 {
 
 [data-theme="dark"] .project-links a:hover {
   background: #ff7f00;
+}
+
+
+/* LOCAL LIQUID-SMOKE CANVAS: only used inside Skills and Projects */
+
+.liquid-smoke-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 1;
 }
 
 
