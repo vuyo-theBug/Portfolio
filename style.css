@@ -25,47 +25,31 @@
   box-sizing: border-box;
 }
 
-body {
-  font-family: 'Poppins', sans-serif;
+html {
   background: var(--bg-color);
-  color: var(--text-color);
-  overflow-x: hidden;
-  transition: background 0.3s ease, color 0.3s ease;
-
-  --glow-x: 50%;
-  --glow-y: 50%;
-  --glow-opacity: 0;
 }
 
-/* COLOURFUL CURSOR GLOW */
+body {
+  font-family: 'Poppins', sans-serif;
+  background: transparent;
+  color: var(--text-color);
+  overflow-x: hidden;
+  position: relative;
+  isolation: isolate;
+  transition: color 0.3s ease;
+}
 
-body::before {
-  content: "";
+/* ANIMATED COLOUR CANVAS */
+
+#ambient-colour-canvas {
   position: fixed;
-  inset: 0;
-  z-index: 999;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
   pointer-events: none;
-
-  background:
-    radial-gradient(
-      circle 240px at var(--glow-x) var(--glow-y),
-      rgba(0, 123, 255, 0.28),
-      transparent 75%
-    ),
-    radial-gradient(
-      circle 180px at var(--glow-x) var(--glow-y),
-      rgba(155, 80, 255, 0.22),
-      transparent 75%
-    ),
-    radial-gradient(
-      circle 120px at var(--glow-x) var(--glow-y),
-      rgba(0, 220, 200, 0.13),
-      transparent 75%
-    );
-
-  opacity: var(--glow-opacity);
-  transition: opacity 1.2s ease;
-  mix-blend-mode: screen;
+  display: block;
 }
 
 a {
@@ -158,6 +142,7 @@ header {
   text-align: center;
   position: relative;
   overflow: hidden;
+  z-index: 1;
 }
 
 header h1 {
@@ -249,6 +234,7 @@ section {
   border-radius: 15px;
   position: relative;
   overflow: hidden;
+  z-index: 1;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
   transition: background 0.3s ease, box-shadow 0.3s ease;
 }
@@ -267,7 +253,7 @@ h2 {
   display: flex;
   align-items: center;
   gap: 2rem;
-  perspective: 1000px;
+  perspective: none;
 }
 
 .about-me img {
@@ -281,13 +267,12 @@ h2 {
   box-shadow: none !important;
   display: block;
 
-  transform: perspective(900px) rotateY(0deg);
+  transform: none !important;
   transform-origin: center center;
   backface-visibility: hidden;
 
   transition: none !important;
   animation: none !important;
-  will-change: transform;
 }
 
 .about-text {
@@ -337,6 +322,12 @@ h2 {
 
 
 /* SKILLS */
+
+/* Transparent section lets the animation show between skill cards. */
+
+#skills {
+  background: transparent;
+}
 
 .skills-grid {
   display: grid;
@@ -422,6 +413,12 @@ h2 {
 
 
 /* PROJECTS */
+
+/* Transparent section lets the animation show between project cards. */
+
+#projects {
+  background: transparent;
+}
 
 .project-card {
   background: var(--bg-color);
@@ -543,6 +540,8 @@ footer {
   text-align: center;
   padding: 1.5rem 0;
   margin-top: 4rem;
+  position: relative;
+  z-index: 1;
   transition: background 0.3s ease;
 }
 
@@ -647,15 +646,6 @@ footer a i {
 }
 
 
-/* DISABLE CURSOR GLOW ON TOUCH DEVICES */
-
-@media (hover: none), (pointer: coarse) {
-  body::before {
-      display: none;
-  }
-}
-
-
 /* REDUCED MOTION ACCESSIBILITY */
 
 @media (prefers-reduced-motion: reduce) {
@@ -672,4 +662,3 @@ footer a i {
       scroll-behavior: auto !important;
   }
 }
-

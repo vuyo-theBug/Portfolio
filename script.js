@@ -1,5 +1,4 @@
 
-
 // DYNAMIC JOB TITLE ANIMATION
 
 const titles = [
@@ -174,85 +173,14 @@ if (contactForm) {
 }
 
 
-// ABOUT ME IMAGE - SCROLL-CONTROLLED HORIZONTAL ROTATION
+// ABOUT ME IMAGE
+// Keep the image straight at 0 degrees.
+// No scroll rotation is applied.
 
-const aboutSection = document.getElementById("about");
 const aboutImage = document.querySelector(".about-me img");
 
-if (aboutSection && aboutImage) {
-
-    let currentRotation = 0;
-    let previousScrollPosition = window.scrollY;
-    let aboutIsVisible = false;
-
-    function updateImageRotation() {
-        aboutImage.style.transform =
-            `perspective(900px) rotateY(${currentRotation}deg)`;
-    }
-
-    function resetImageRotation() {
-        currentRotation = 0;
-        updateImageRotation();
-    }
-
-    const aboutVisibilityObserver = new IntersectionObserver(
-        function (entries) {
-
-            entries.forEach(function (entry) {
-
-                if (entry.isIntersecting && !aboutIsVisible) {
-
-                    currentRotation = 0;
-                    previousScrollPosition = window.scrollY;
-                    aboutIsVisible = true;
-
-                    updateImageRotation();
-
-                } else if (!entry.isIntersecting && aboutIsVisible) {
-
-                    aboutIsVisible = false;
-                    previousScrollPosition = window.scrollY;
-
-                    resetImageRotation();
-
-                }
-
-            });
-
-        },
-        {
-            threshold: 0.01
-        }
-    );
-
-    aboutVisibilityObserver.observe(aboutSection);
-
-    window.addEventListener("scroll", function () {
-
-        const currentScrollPosition = window.scrollY;
-
-        const scrollDifference =
-            currentScrollPosition - previousScrollPosition;
-
-        previousScrollPosition = currentScrollPosition;
-
-        if (!aboutIsVisible) {
-            return;
-        }
-
-        currentRotation += scrollDifference * 0.06;
-
-        currentRotation = Math.max(
-            -88,
-            Math.min(88, currentRotation)
-        );
-
-        updateImageRotation();
-
-    }, { passive: true });
-
-    resetImageRotation();
-
+if (aboutImage) {
+    aboutImage.style.transform = "none";
 }
 
 
@@ -324,80 +252,274 @@ if (aboutTypingText) {
 }
 
 
-// COLOURFUL CURSOR GLOW
+// MULTICOLOUR ANIMATED BACKGROUND
+// Colours follow the mouse, move around it and fade away
+// when the mouse stops moving.
 
 const cursorGlowEnabled = window.matchMedia(
     "(hover: hover) and (pointer: fine)"
 ).matches;
 
-if (cursorGlowEnabled) {
+const reducedMotion = window.matchMedia(
+    "(prefers-reduced-motion: reduce)"
+).matches;
 
-    let mouseX = 0;
-    let mouseY = 0;
+if (cursorGlowEnabled && !reducedMotion) {
 
-    let glowVisible = false;
+    // Create the canvas
+    const colourCanvas = document.createElement("canvas");
 
-    // Elements where the glow should disappear
-    const cardSelector = [
-        ".project-card",
-        ".skill",
-        ".theme-toggle",
-        "button",
-        "input",
-        "textarea",
-        "a"
-    ].join(",");
+    colourCanvas.id = "ambient-colour-canvas";
 
-    // Update the glow position
-    function moveCursorGlow(event) {
+    // Insert it behind the website content
+    body.insertBefore(colourCanvas, body.firstChild);
 
-        mouseX = event.clientX;
-        mouseY = event.clientY;
+    const ctx = colourCanvas.getContext("2d");
 
-        body.style.setProperty("--glow-x", `${mouseX}px`);
-        body.style.setProperty("--glow-y", `${mouseY}px`);
+    let canvasWidth = window.innerWidth;
+    let canvasHeight = window.innerHeight;
 
-        // Check whether the cursor is over a card or interactive element
-        const elementUnderMouse = document.elementFromPoint(
-            mouseX,
-            mouseY
+    let mouseX = canvasWidth / 2;
+    let mouseY = canvasHeight / 2;
+
+    let targetMouseX = mouseX;
+    let targetMouseY = mouseY;
+
+    let activity = 0;
+    let lastMovementTime = 0;
+    let lastFrameTime = 0;
+    let animationFrame = null;
+
+    // Six bright colours
+    const colourBlobs = [
+        {
+            colour: "255, 0, 128",
+            angle: 0,
+            distance: 100,
+            radius: 260
+        },
+        {
+            colour: "0, 190, 255",
+            angle: 1.05,
+            distance: 120,
+            radius: 280
+        },
+        {
+            colour: "150, 0, 255",
+            angle: 2.1,
+            distance: 90,
+            radius: 250
+        },
+        {
+            colour: "255, 125, 0",
+            angle: 3.15,
+            distance: 115,
+            radius: 250
+        },
+        {
+            colour: "0, 255, 170",
+            angle: 4.2,
+            distance: 100,
+            radius: 260
+        },
+        {
+            colour: "255, 220, 0",
+            angle: 5.25,
+            distance: 130,
+            radius: 230
+        }
+    ];
+
+    // Set canvas size
+    function resizeColourCanvas() {
+
+        const pixelRatio = Math.min(
+            window.devicePixelRatio || 1,
+            2
         );
 
-        const isOverCard = elementUnderMouse &&
-            elementUnderMouse.closest(cardSelector);
+        canvasWidth = window.innerWidth;
+        canvasHeight = window.innerHeight;
 
-        if (isOverCard) {
+        colourCanvas.width = canvasWidth * pixelRatio;
+        colourCanvas.height = canvasHeight * pixelRatio;
 
-            // Slowly fade out when entering a card
-            body.style.setProperty("--glow-opacity", "0");
-            glowVisible = false;
+        colourCanvas.style.width = canvasWidth + "px";
+        colourCanvas.style.height = canvasHeight + "px";
 
-        } else {
+        ctx.setTransform(
+            pixelRatio,
+            0,
+            0,
+            pixelRatio,
+            0,
+            0
+        );
 
-            // Slowly reveal the glow on the exposed background
-            body.style.setProperty("--glow-opacity", "1");
-            glowVisible = true;
+    }
 
+    resizeColourCanvas();
+
+    window.addEventListener("resize", resizeColourCanvas);
+
+
+    // Start the animation when the mouse moves
+    function startColourAnimation() {
+
+        if (!animationFrame) {
+            lastFrameTime = 0;
+            animationFrame = requestAnimationFrame(animateColours);
         }
 
     }
 
-    // Follow the mouse
-    document.addEventListener("mousemove", moveCursorGlow);
 
-    // Fade out when the mouse leaves the browser window
-    document.addEventListener("mouseleave", function () {
+    // Track mouse movement
+    document.addEventListener("pointermove", function (event) {
 
-        body.style.setProperty("--glow-opacity", "0");
-        glowVisible = false;
+        if (event.pointerType !== "mouse") {
+            return;
+        }
+
+        targetMouseX = event.clientX;
+        targetMouseY = event.clientY;
+
+        // Bring the colours back when the mouse moves
+        activity = 1;
+
+        lastMovementTime = performance.now();
+
+        startColourAnimation();
 
     });
 
-    // Restore the glow when the mouse returns
-    document.addEventListener("mouseenter", function (event) {
 
-        moveCursorGlow(event);
+    // Draw the moving colours
+    function animateColours(timestamp) {
 
-    });
+        if (!lastFrameTime) {
+            lastFrameTime = timestamp;
+        }
+
+        const deltaTime = Math.min(
+            timestamp - lastFrameTime,
+            50
+        );
+
+        lastFrameTime = timestamp;
+
+        // Slowly reduce activity when the mouse stops
+        if (timestamp - lastMovementTime > 50) {
+
+            activity *= Math.pow(
+                0.988,
+                deltaTime / 16.67
+            );
+
+        }
+
+        // Smoothly follow the mouse position
+        const followSpeed = 0.12 * activity;
+
+        mouseX += (targetMouseX - mouseX) * followSpeed;
+        mouseY += (targetMouseY - mouseY) * followSpeed;
+
+        // Clear the previous frame
+        ctx.clearRect(
+            0,
+            0,
+            canvasWidth,
+            canvasHeight
+        );
+
+        // Stop drawing when the colours have disappeared
+        if (activity < 0.004) {
+
+            activity = 0;
+
+            ctx.clearRect(
+                0,
+                0,
+                canvasWidth,
+                canvasHeight
+            );
+
+            animationFrame = null;
+
+            return;
+
+        }
+
+        // The colours move more slowly as activity fades
+        const movementSpeed = activity;
+
+        colourBlobs.forEach(function (blob, i) {
+
+            const orbitAngle =
+                blob.angle +
+                timestamp * 0.00035 * movementSpeed;
+
+            const wobble =
+                Math.sin(
+                    timestamp * 0.0007 * movementSpeed + i
+                ) * 35;
+
+            const x =
+                mouseX +
+                Math.cos(orbitAngle) * (blob.distance + wobble);
+
+            const y =
+                mouseY +
+                Math.sin(orbitAngle) * (blob.distance + wobble);
+
+            const gradient = ctx.createRadialGradient(
+                x,
+                y,
+                0,
+                x,
+                y,
+                blob.radius
+            );
+
+            gradient.addColorStop(
+                0,
+                `rgba(${blob.colour}, ${0.55 * activity})`
+            );
+
+            gradient.addColorStop(
+                0.35,
+                `rgba(${blob.colour}, ${0.28 * activity})`
+            );
+
+            gradient.addColorStop(
+                0.7,
+                `rgba(${blob.colour}, ${0.09 * activity})`
+            );
+
+            gradient.addColorStop(
+                1,
+                `rgba(${blob.colour}, 0)`
+            );
+
+            ctx.fillStyle = gradient;
+
+            ctx.beginPath();
+
+            ctx.arc(
+                x,
+                y,
+                blob.radius,
+                0,
+                Math.PI * 2
+            );
+
+            ctx.fill();
+
+        });
+
+        // Continue until the colours have faded away
+        animationFrame = requestAnimationFrame(animateColours);
+
+    }
 
 }
